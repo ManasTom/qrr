@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Responsive QR Code Generator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen p-4 sm:p-6">
+  <div class="max-w-3xl mx-auto bg-white shadow-xl rounded-xl p-4 sm:p-6">
+    <h1 class="text-2xl font-bold mb-6 text-center">QR Code Generator Pro</h1>
+
+    <!-- Tabs -->
+    <div class="mb-4 border-b border-gray-200 overflow-x-auto">
+      <ul class="flex flex-wrap text-sm font-medium text-center space-x-2" id="tabs">
+        <li><button class="tab-btn text-blue-600 border-b-2 border-blue-600 py-2 px-4 whitespace-nowrap"
+            data-tab="text">Text/URL</button></li>
+        <li><button class="tab-btn py-2 px-4 whitespace-nowrap" data-tab="vcard">vCard</button></li>
+        <li><button class="tab-btn py-2 px-4 whitespace-nowrap" data-tab="wifi">WiFi</button></li>
+        <li><button class="tab-btn py-2 px-4 whitespace-nowrap" data-tab="phone">Phone</button></li>
+      </ul>
+    </div>
+
+    <!-- Form Area -->
+    <div id="formArea" class="mb-6"></div>
+
+    <!-- Style Options -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Foreground Color</label>
+        <input type="color" id="fgColor" value="#000000" class="w-full h-10 border mt-1">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Background Color</label>
+        <input type="color" id="bgColor" value="#ffffff" class="w-full h-10 border mt-1">
+      </div>
+    </div>
+
+    <!-- Dot Style -->
+    <div class="mb-4">
+      <label class="block text-sm font-medium text-gray-700">QR Dot Style</label>
+      <select id="dotStyle" class="w-full p-2 border mt-1">
+        <option value="square">Square</option>
+        <option value="dots">Dots</option>
+        <option value="rounded" selected>Rounded</option>
+        <option value="classy">Classy</option>
+        <option value="classy-rounded">Classy Rounded</option>
+        <option value="extra-rounded">Extra Rounded</option>
+      </select>
+    </div>
+
+    <!-- Logo Upload -->
+    <div class="mb-4">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Upload Logo (optional)</label>
+      <input type="file" id="logoUpload" accept="image/*">
+    </div>
+
+    <!-- Generate Button -->
+    <div class="text-center mb-6">
+      <button onclick="generateQR()" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Generate
+        QR</button>
+    </div>
+
+    <!-- QR Output -->
+    <div id="qr-container" class="flex justify-center mb-6">
+      <!-- QR will be inserted here -->
+    </div>
+
+    <!-- Export Buttons -->
+    <div class="flex flex-wrap justify-center gap-2">
+      <button onclick="downloadQR('png')" class="bg-green-600 text-white px-4 py-2 rounded">Download PNG</button>
+      <button onclick="downloadQR('svg')" class="bg-green-600 text-white px-4 py-2 rounded">Download SVG</button>
+      <button onclick="downloadQR('jpeg')" class="bg-green-600 text-white px-4 py-2 rounded">Download JPG</button>
+      <button onclick="downloadQR('webp')" class="bg-green-600 text-white px-4 py-2 rounded">Download WebP</button>
+    </div>
+  </div>
+
+  <script>
+    let qrCode = new QRCodeStyling({ width: 300, height: 300 });
+
+    const forms = {
+      text: `
+  <input type="text" id="text" class="w-full p-2 border mt-2" placeholder="Enter text or URL" value="https://example.com">
+  <label class="inline-flex items-center mt-3">
+    <input type="checkbox" id="makeDynamic" class="mr-2">
+    <span class="text-sm text-gray-700">Make Dynamic (Track scans, traffic data)</span>
+  </label>
+`,
+      vcard: `
+        <input type="text" id="name" class="w-full p-2 border mt-2" placeholder="Full Name" value="John Doe">
+        <input type="text" id="org" class="w-full p-2 border mt-2" placeholder="Organization" value="Example Corp">
+        <input type="text" id="email" class="w-full p-2 border mt-2" placeholder="Email" value="john@example.com">
+        <input type="text" id="phone" class="w-full p-2 border mt-2" placeholder="Phone" value="+1234567890">
+      `,
+      wifi: `
+        <input type="text" id="ssid" class="w-full p-2 border mt-2" placeholder="WiFi SSID" value="MyWiFi">
+        <input type="text" id="wifipass" class="w-full p-2 border mt-2" placeholder="WiFi Password" value="password123">
+        <select id="encryption" class="w-full p-2 border mt-2">
+          <option value="WPA">WPA/WPA2</option>
+          <option value="WEP">WEP</option>
+          <option value="nopass">None</option>
+        </select>
+      `,
+      phone: `<input type="text" id="phonenumber" class="w-full p-2 border mt-2" placeholder="Phone Number" value="+1234567890">`
+    };
+
+    function showTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('text-blue-600', 'border-blue-600');
+      });
+      document.querySelector('[data-tab="' + tab + '"]').classList.add('text-blue-600', 'border-blue-600');
+      document.getElementById('formArea').innerHTML = forms[tab];
+    }
+
+    async function generateQR() {
+      const tab = document.querySelector('.tab-btn.text-blue-600').dataset.tab;
+      let data = '';
+      let makeDynamic = false;
+
+      if (tab === 'text') {
+        data = document.getElementById('text').value;
+        makeDynamic = document.getElementById('makeDynamic').checked;
+      } else if (tab === 'vcard') {
+        data = `BEGIN:VCARD\nVERSION:3.0\nFN:${document.getElementById('name').value}\nORG:${document.getElementById('org').value}\nEMAIL:${document.getElementById('email').value}\nTEL:${document.getElementById('phone').value}\nEND:VCARD`;
+      } else if (tab === 'wifi') {
+        data = `WIFI:T:${document.getElementById('encryption').value};S:${document.getElementById('ssid').value};P:${document.getElementById('wifipass').value};;`;
+      } else if (tab === 'phone') {
+        data = 'tel:' + document.getElementById('phonenumber').value;
+      }
+
+      const fg = document.getElementById('fgColor').value;
+      const bg = document.getElementById('bgColor').value;
+      const dotStyle = document.getElementById('dotStyle').value;
+      const logoInput = document.getElementById('logoUpload');
+      const image = logoInput.files.length ? URL.createObjectURL(logoInput.files[0]) : null;
+
+      const baseDomain = "https://tools.illforddigital.com/qr-generator";
+
+      // ✅ Make dynamic
+      if (makeDynamic && tab === 'text') {
+        const id = "qr_" + Date.now();
+
+        await fetch("save.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, url: data })
+        });
+
+        data = `${baseDomain}/${id}`;
+      }
+
+      const config = {
+        width: 300,
+        height: 300,
+        data,
+        dotsOptions: { color: fg, type: dotStyle },
+        backgroundOptions: { color: bg }
+      };
+
+      if (image) {
+        config.image = image;
+        config.imageOptions = { crossOrigin: "anonymous", margin: 2 };
+      }
+
+      qrCode = new QRCodeStyling(config);
+      document.getElementById('qr-container').innerHTML = '';
+      qrCode.append(document.getElementById('qr-container'));
+    }
+
+
+    function downloadQR(format) {
+      qrCode.download({ name: "qr-code", extension: format });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => showTab(btn.dataset.tab));
+    });
+
+    showTab('text');
+  </script>
+</body>
+
+</html>

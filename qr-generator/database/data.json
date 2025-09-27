@@ -1,0 +1,19 @@
+{
+  "example123": {
+    "url": "https://example.com",
+    "scans": 2,
+    "created": "2025-07-03T11:30:00",
+    "userAgentData": [
+      {
+        "ip": "127.0.0.1",
+        "agent": "Mozilla/5.0",
+        "timestamp": "2025-07-03T12:00:00"
+      },
+      {
+        "ip": "192.168.1.1",
+        "agent": "Chrome/113",
+        "timestamp": "2025-07-03T13:00:00"
+      }
+    ]
+  }
+}
